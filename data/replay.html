@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eventos Críticos - CAJA NEGRA AUTOMOTRIZ</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg-main: #050914;
+            --bg-card: rgba(7, 13, 28, 0.8);
+            --bg-card-soft: rgba(12, 19, 39, 0.7);
+            --accent: #23c6ff;
+            --accent-strong: #1c8fff;
+            --text-strong: #f5f9ff;
+            --text-soft: #9fb2d9;
+            --border: rgba(255, 255, 255, 0.1);
+            --shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Space Grotesk", "Segoe UI", system-ui, -apple-system, sans-serif;
+            background: linear-gradient(120deg, #03050d 0%, #0c1f3a 55%, #061225 100%);
+            color: var(--text-strong);
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background: radial-gradient(circle at 20% 20%, rgba(35, 198, 255, 0.25), transparent 45%),
+                radial-gradient(circle at 80% 10%, rgba(146, 64, 255, 0.18), transparent 50%);
+            z-index: 0;
+            filter: blur(5px);
+        }
+
+        .replay-container {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .replay-header {
+            background: linear-gradient(120deg, rgba(7, 16, 32, 0.95), rgba(7, 32, 56, 0.95));
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 1.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            box-shadow: var(--shadow);
+        }
+
+        .replay-header h1 {
+            margin: 0;
+            font-size: clamp(1.5rem, 3vw, 2rem);
+            color: var(--text-strong);
+        }
+
+        .back-button {
+            background: linear-gradient(120deg, #23c6ff, #38f9d7);
+            color: #031423;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0 8px 24px rgba(35, 198, 255, 0.4);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .back-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px rgba(35, 198, 255, 0.5);
+        }
+
+        .replay-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            gap: 1rem;
+            padding: 1rem;
+        }
+
+        .sidebar {
+            width: 380px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 1.5rem;
+            overflow-y: auto;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(16px);
+        }
+
+        .sidebar h2 {
+            margin: 0 0 1.5rem;
+            font-size: 1.5rem;
+            color: var(--text-strong);
+        }
+
+        .event-item {
+            background: var(--bg-card-soft);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .event-item:hover {
+            background: rgba(12, 19, 39, 0.9);
+            border-color: var(--accent);
+            transform: translateX(4px);
+        }
+
+        .event-item.selected {
+            background: rgba(35, 198, 255, 0.15);
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(35, 198, 255, 0.3);
+        }
+
+        .event-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .event-type {
+            color: var(--accent);
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .event-time {
+            color: var(--text-soft);
+            font-size: 0.85rem;
+        }
+
+        .event-data {
+            font-size: 0.85rem;
+            color: var(--text-soft);
+            word-break: break-word;
+            line-height: 1.5;
+        }
+
+        .visualization {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            min-width: 0;
+        }
+
+        .cube-content {
+            flex: 1;
+            background: rgba(3, 6, 15, 0.8);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            position: relative;
+            min-height: 400px;
+            overflow: hidden;
+        }
+
+        #3Dcube {
+            width: 100%;
+            height: 100%;
+        }
+
+        .event-details {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 1.5rem;
+            max-height: 200px;
+            overflow-y: auto;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(16px);
+        }
+
+        .event-details h3 {
+            margin: 0 0 1rem;
+            font-size: 1.25rem;
+            color: var(--text-strong);
+        }
+
+        .event-details p {
+            margin: 0.5rem 0;
+            color: var(--text-soft);
+            font-size: 0.9rem;
+        }
+
+        .event-details strong {
+            color: var(--text-strong);
+        }
+
+        .replay-button {
+            background: linear-gradient(120deg, #23c6ff, #38f9d7);
+            color: #031423;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            cursor: pointer;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0 8px 24px rgba(35, 198, 255, 0.4);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .replay-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px rgba(35, 198, 255, 0.5);
+        }
+
+        .replay-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        #noEventsMessage {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-soft);
+            font-style: italic;
+        }
+
+        .notification {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            background: rgba(7, 13, 28, 0.95);
+            border: 1px solid var(--border);
+            color: var(--text-strong);
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            z-index: 1000;
+            display: none;
+            backdrop-filter: blur(12px);
+            box-shadow: var(--shadow);
+        }
+
+        .sidebar-toggle {
+            display: none;
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            background: linear-gradient(120deg, #23c6ff, #38f9d7);
+            color: #031423;
+            border: none;
+            border-radius: 50%;
+            width: 56px;
+            height: 56px;
+            font-size: 24px;
+            z-index: 1000;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(35, 198, 255, 0.4);
+            transition: transform 0.2s ease;
+        }
+
+        .sidebar-toggle:hover {
+            transform: scale(1.1);
+        }
+
+        /* Controles de reproducción */
+        .replay-controls {
+            position: absolute;
+            bottom: 1rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+        }
+
+        .controls-panel {
+            background: rgba(7, 13, 28, 0.95);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            backdrop-filter: blur(12px);
+            box-shadow: var(--shadow);
+        }
+
+        .control-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--text-strong);
+            font-size: 1.25rem;
+            transition: all 0.2s ease;
+        }
+
+        .control-btn:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: var(--accent);
+            transform: scale(1.05);
+        }
+
+        .control-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .control-btn.stop-btn {
+            background: rgba(255, 77, 77, 0.2);
+            border-color: rgba(255, 77, 77, 0.4);
+        }
+
+        .control-btn.stop-btn:hover:not(:disabled) {
+            background: rgba(255, 77, 77, 0.3);
+            border-color: rgba(255, 77, 77, 0.6);
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .speed-control label {
+            color: var(--text-soft);
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .speed-buttons {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .speed-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 0.5rem 1rem;
+            color: var(--text-soft);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .speed-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: var(--accent);
+            color: var(--text-strong);
+        }
+
+        .speed-btn.active {
+            background: linear-gradient(120deg, #23c6ff, #38f9d7);
+            border-color: transparent;
+            color: #031423;
+            box-shadow: 0 4px 12px rgba(35, 198, 255, 0.4);
+        }
+
+        .current-speed {
+            color: var(--accent);
+            font-weight: 600;
+            font-size: 0.9rem;
+            min-width: 40px;
+            text-align: center;
+        }
+
+        .slider-control {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            width: 100%;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .slider-control label {
+            color: var(--text-soft);
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            min-width: 80px;
+        }
+
+        #replaySlider {
+            flex: 1;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+            cursor: pointer;
+        }
+
+        #replaySlider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            background: linear-gradient(120deg, #23c6ff, #38f9d7);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(35, 198, 255, 0.4);
+            transition: all 0.2s ease;
+        }
+
+        #replaySlider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 4px 12px rgba(35, 198, 255, 0.6);
+        }
+
+        #replaySlider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            background: linear-gradient(120deg, #23c6ff, #38f9d7);
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(35, 198, 255, 0.4);
+            transition: all 0.2s ease;
+        }
+
+        #replaySlider::-moz-range-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 4px 12px rgba(35, 198, 255, 0.6);
+        }
+
+        #replaySlider:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        #replaySlider:disabled::-webkit-slider-thumb {
+            cursor: not-allowed;
+        }
+
+        #replaySlider:disabled::-moz-range-thumb {
+            cursor: not-allowed;
+        }
+
+        .slider-value {
+            color: var(--accent);
+            font-weight: 600;
+            font-size: 0.9rem;
+            min-width: 50px;
+            text-align: right;
+        }
+
+        @media (max-width: 768px) {
+            .controls-panel {
+                flex-wrap: wrap;
+                gap: 1rem;
+                padding: 0.75rem 1rem;
+            }
+
+            .speed-control {
+                flex-direction: column;
+                gap: 0.5rem;
+                width: 100%;
+            }
+
+            .speed-buttons {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .speed-btn {
+                flex: 1;
+                padding: 0.4rem 0.5rem;
+                font-size: 0.75rem;
+            }
+
+            .replay-content {
+                flex-direction: column;
+                padding: 0.75rem;
+            }
+
+            .sidebar {
+                width: 100%;
+                max-height: 40vh;
+                transition: max-height 0.3s ease;
+            }
+
+            .sidebar.collapsed {
+                max-height: 0;
+                padding: 0;
+                overflow: hidden;
+            }
+
+            .sidebar-toggle {
+                display: block;
+            }
+
+            .cube-content {
+                min-height: 40vh;
+            }
+
+            .event-details {
+                max-height: 150px;
+            }
+
+            .replay-header {
+                padding: 1rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .replay-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .event-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .event-time {
+                margin-top: 0.25rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="replay-container">
+        <div class="replay-header">
+            <h1>Eventos Críticos Detectados</h1>
+            <button id="backToMain" class="back-button">Volver a Principal</button>
+        </div>
+        
+        <div class="replay-content">
+            <div class="sidebar" id="sidebar">
+                <h2>Historial de Eventos</h2>
+                <div id="eventsList">
+                    <div id="noEventsMessage">No se han registrado eventos</div>
+                </div>
+            </div>
+            
+            <div class="visualization">
+                <div class="cube-content">
+                    <div id="3Dcube"></div>
+                    <div id="notification" class="notification"></div>
+                    
+                    <!-- Controles de reproducción -->
+                    <div class="replay-controls" id="replayControls">
+                        <div class="controls-panel">
+                            <button id="playPauseBtn" class="control-btn" title="Pausar/Reproducir" disabled>
+                                <span id="playPauseIcon">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M8 5v14l11-7z"/>
+                                    </svg>
+                                </span>
+                            </button>
+                            <div class="speed-control">
+                                <label>Velocidad:</label>
+                                <div class="speed-buttons">
+                                    <button class="speed-btn" data-speed="0.25">0.25x</button>
+                                    <button class="speed-btn" data-speed="0.5">0.5x</button>
+                                    <button class="speed-btn active" data-speed="1">1x</button>
+                                    <button class="speed-btn" data-speed="1.5">1.5x</button>
+                                    <button class="speed-btn" data-speed="2">2x</button>
+                                </div>
+                                <span class="current-speed" id="currentSpeed">1x</span>
+                            </div>
+                            <button id="stopBtn" class="control-btn stop-btn" title="Detener" disabled>
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M6 6h12v12H6z"/>
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="slider-control">
+                            <label for="replaySlider">Progreso:</label>
+                            <input type="range" id="replaySlider" min="0" max="500" value="0" step="1" disabled>
+                            <span class="slider-value" id="sliderValue">0%</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="event-details">
+                    <h3>Detalles del evento</h3>
+                    <div id="selectedEventDetails">Selecciona un evento para ver sus detalles</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <button id="sidebarToggle" class="sidebar-toggle">Menu</button>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="/replay.js"></script>
+    
+    <script>
+        // Script for mobile sidebar toggle
+        document.addEventListener('DOMContentLoaded', function() {
+            const sidebarToggle = document.getElementById('sidebarToggle');
+            const sidebar = document.getElementById('sidebar');
+            
+            if (sidebarToggle && sidebar) {
+                sidebarToggle.addEventListener('click', function() {
+                    sidebar.classList.toggle('collapsed');
+                    sidebarToggle.textContent = sidebar.classList.contains('collapsed') ? 'Menu' : 'Cerrar';
+                });
+            }
+            
+            // Handle window resize to reset sidebar on larger screens
+            window.addEventListener('resize', function() {
+                if (window.innerWidth > 768 && sidebar) {
+                    sidebar.classList.remove('collapsed');
+                    if (sidebarToggle) sidebarToggle.textContent = 'Menu';
+                }
+            });
+        });
+    </script>
+</body>
+</html>

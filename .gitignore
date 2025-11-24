@@ -1,0 +1,18 @@
+# Archivos con datos sensibles
+.env
+secrets.h
+
+# Node modules
+node_modules/
+
+# Archivos del sistema
+.DS_Store
+*.log
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+

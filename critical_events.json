@@ -1,0 +1,15 @@
+[
+  {
+    "timestamp": "2025-10-17T16:50:48.603Z",
+    "type": "Impacto o frenada brusca",
+    "data": {
+      "pitch": -1.987026,
+      "roll": -21.9235,
+      "yaw": -10.42241,
+      "accX": -4.781221,
+      "accY": 2.329558,
+      "accZ": 19.05785,
+      "temp": 24.2653
+    }
+  }
+]

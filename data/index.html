@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>CAJA NEGRA AUTOMOTRIZ</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="style.css" />
+
+    <!-- Three.js -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <link
+      rel="preconnect"
+      href="https://fonts.googleapis.com"
+    />
+    <link
+      rel="preconnect"
+      href="https://fonts.gstatic.com"
+      crossorigin
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+
+  <body>
+    <div id="eventFlashOverlay" class="event-flash-overlay"></div>
+    <div class="page-shell">
+      <header class="hero topnav">
+        <p class="hero-eyebrow">ESP32-S3 + MPU6050</p>
+        <h1>CAJA NEGRA AUTOMOTRIZ</h1>
+        <div class="hero-meta">
+          <div class="meta-card">
+            <span class="meta-label">Equipo</span>
+            <p class="meta-value">Alma Sánchez · Yadira Sainz</p>
+          </div>
+          <div class="meta-card">
+            <span class="meta-label">Estado</span>
+            <p class="meta-value status-pill">Monitoreo en vivo</p>
+          </div>
+          <div class="meta-card">
+            <span class="meta-label">Sensor</span>
+            <p class="meta-value">MPU6050</p>
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+        <section class="telemetry-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Datos instantáneos</p>
+              <h2>Telemetría en vivo</h2>
+            </div>
+          </div>
+
+          <div class="cards">
+            <div class="card">
+              <div class="card-header">
+                <p class="card-title">Giroscopio</p>
+                <span class="card-subtitle">Pitch / Roll / Yaw</span>
+              </div>
+              <div class="reading-grid">
+                <p>X<span id="gyroX"></span></p>
+                <p>Y<span id="gyroY"></span></p>
+                <p>Z<span id="gyroZ"></span></p>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <p class="card-title">Acelerómetro</p>
+                <span class="card-subtitle">m/s²</span>
+              </div>
+              <div class="reading-grid">
+                <p>X<span id="accX"></span></p>
+                <p>Y<span id="accY"></span></p>
+                <p>Z<span id="accZ"></span></p>
+              </div>
+            </div>
+            <div class="card temperature-card">
+              <div class="card-header">
+                <p class="card-title">Temperatura</p>
+                <span class="card-subtitle">Interna del sensor</span>
+              </div>
+              <div class="temperature-value">
+                <span id="temp"></span>
+                <small>°C</small>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="visualizer-panel" id="visualizerSection">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Simulador 3D</p>
+              <h2>Movimiento del vehículo</h2>
+            </div>
+          </div>
+          <div class="cube-content">
+            <button id="toggleFullscreen" class="fullscreen-toggle-btn" title="Pantalla completa">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+              </svg>
+            </button>
+            <div id="3Dcube"></div>
+          </div>
+        </section>
+
+        <section class="events-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Historial</p>
+              <h2>Eventos críticos detectados</h2>
+            </div>
+          </div>
+          <div class="events-button-container">
+            <button id="openReplay" class="replay-open-btn">
+              Ver eventos y reproducciones
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Modo pantalla completa (oculto por defecto) -->
+    <div class="fullscreen-visualizer" id="fullscreenVisualizer">
+      <div id="3Dcube-fullscreen"></div>
+      
+      <!-- Controles en modo pantalla completa -->
+      <button id="exitFullscreen" class="exit-fullscreen-btn" title="Salir de pantalla completa">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"></path>
+        </svg>
+      </button>
+
+      <!-- Telemetría compacta en esquina superior derecha -->
+      <div class="telemetry-overlay">
+        <div class="telemetry-card compact-card">
+          <p class="card-title-small">Giroscopio</p>
+          <div class="reading-compact">
+            <span>X: <strong id="gyroX-fs">0.00</strong></span>
+            <span>Y: <strong id="gyroY-fs">0.00</strong></span>
+            <span>Z: <strong id="gyroZ-fs">0.00</strong></span>
+          </div>
+        </div>
+        <div class="telemetry-card compact-card">
+          <p class="card-title-small">Acelerómetro</p>
+          <div class="reading-compact">
+            <span>X: <strong id="accX-fs">0.00</strong></span>
+            <span>Y: <strong id="accY-fs">0.00</strong></span>
+            <span>Z: <strong id="accZ-fs">0.00</strong></span>
+          </div>
+        </div>
+        <div class="telemetry-card compact-card temperature-compact">
+          <p class="card-title-small">Temperatura</p>
+          <div class="temperature-compact-value">
+            <span id="temp-fs">0.00</span><small>°C</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botón de eventos en esquina inferior derecha -->
+      <div class="events-overlay-fullscreen">
+        <button id="openReplayFullscreen" class="replay-open-btn compact">
+          Ver Eventos
+        </button>
+      </div>
+    </div>
+
+    <script src="script.js?v=8"></script>
+  </body>
+</html>
